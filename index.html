@@ -77,7 +77,7 @@ textarea.inp{min-height:76px;resize:vertical;line-height:1.5}.inp:focus{outline:
 .tabel{width:100%;border-collapse:collapse;font-size:14.5px}.tabel th{text-align:left;font-size:13px;font-weight:700;padding:10px 12px;border-bottom:2px solid var(--garis);color:var(--hijau-tua);white-space:nowrap}.tabel td{padding:10px 12px;border-bottom:1px solid var(--garis);vertical-align:middle}
 .tabel tbody tr:hover{background:#F7FBF9}.gulir{overflow:auto}
 .saring{padding:14px;display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}
-.hal{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;flex-wrap:wrap}
+.hal.atas{border-bottom:1px solid var(--garis);padding-block:8px}.hal{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;flex-wrap:wrap}
 a.taut{color:var(--hijau);font-weight:600}
 .sisi .merk{position:relative}.sisi .merk button{width:34px;height:34px;padding:0;justify-content:center;margin-left:auto;flex:none;background:rgba(255,255,255,.1)}
 .buka-sisi{display:none;position:fixed;left:0;top:50%;z-index:30;width:30px;height:64px;border:0;border-radius:0 12px 12px 0;background:var(--hijau-tua);color:#fff;place-items:center;padding:0;box-shadow:2px 2px 10px rgba(0,30,18,.3)}
@@ -1359,12 +1359,13 @@ const gambarSaya = () => infografis(App.profil, App.lapKini, html`${pilihPeriode
 HAL[''] = halDasbor; // isi halaman ada di bagian DASHBOARD KESELURUHAN
 
 // ===== DAFTAR BERHALAMAN =====
-function daftar(el, { fungsi, saring, baris, kepalaT, kosong, usai, per: PER = 25 }) {
+function daftar(el, { fungsi, saring, baris, kepalaT, kosong, usai, per: PER = 100 }) {
   let hal = 0, no = 0, tunda; const w = $('.isi-tabel', el);
   const muat = async () => { const n = ++no; try { const d = await rpc(fungsi, { ...saring(), p_limit: PER, p_offset: hal * PER }); if (n !== no) return; if (!d.rows.length && hal) { hal = 0; return muat(); }
-    pasang(w, d.rows.length ? html`<div class="gulir"><table class="tabel kartuan"><thead><tr>${kepalaT.map(k => html`<th>${k}</th>`)}</tr></thead><tbody>${d.rows.map((r, i) => baris(r, hal * PER + i + 1))}</tbody></table></div><div class="hal"><span class="redup">${hal * PER + 1}–${hal * PER + d.rows.length} dari ${fmt(d.total)}</span><div class="baris"><button class="btn mini" data-h="-1" ${hal ? '' : 'disabled'}>Sebelumnya</button><button class="btn mini" data-h="1" ${(hal + 1) * PER < d.total ? '' : 'disabled'}>Berikutnya</button></div></div>` : html`<div class="kosong">${kosong}</div>`); usai?.(d.rows); }
+    const bar = k => html`<div class="hal ${k}"><span class="redup">${hal * PER + 1}–${hal * PER + d.rows.length} dari ${fmt(d.total)}</span><div class="baris"><button class="btn mini" data-h="-1" ${hal ? '' : 'disabled'}>Sebelumnya</button><button class="btn mini" data-h="1" ${(hal + 1) * PER < d.total ? '' : 'disabled'}>Berikutnya</button></div></div>`;
+    pasang(w, d.rows.length ? html`${bar('atas')}<div class="gulir"><table class="tabel kartuan"><thead><tr>${kepalaT.map(k => html`<th>${k}</th>`)}</tr></thead><tbody>${d.rows.map((r, i) => baris(r, hal * PER + i + 1))}</tbody></table></div>${bar('')}` : html`<div class="kosong">${kosong}</div>`); usai?.(d.rows); }
     catch (e) { if (n === no) pasang(w, html`<div class="kosong">${e.message}</div>`); } };
-  w.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) { hal += +b.dataset.h; muat(); } });
+  w.addEventListener('click', e => { const b = e.target.closest('[data-h]'); if (b) { hal += +b.dataset.h; muat().then(() => el.scrollIntoView({ block: 'start' })); } });
   $$('[data-s]', el).forEach(i => i.addEventListener('input', () => { clearTimeout(tunda); tunda = setTimeout(() => { hal = 0; muat(); }, i.tagName === 'SELECT' ? 0 : 300); }));
   App.muatUlang = muat; muat();
 }
